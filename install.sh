@@ -124,7 +124,9 @@ if [ -d "$(install_dir)" ]; then
     rm -rf "$(install_dir)"
   else
     reinstall="curl --proto '=https' --tlsv1.2 -sSfL https://shorebird.dev/install.sh | bash -s -- --force"
-    if [ -f "$(install_dir)/bin/cache/shorebird.snapshot" ]; then
+    # A release commit installs a prebuilt CLI (shorebird-cli.stamp); any
+    # other commit compiles shorebird.snapshot.
+    if [ -f "$(install_dir)/bin/cache/shorebird.snapshot" ] || [ -f "$(install_dir)/bin/cache/shorebird-cli.stamp" ]; then
       echo >&2 "Error: Shorebird is already installed at $(install_dir).
 
 To update it, run:
