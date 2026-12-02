@@ -76,7 +76,10 @@ To delete it and install again, run:
   Remove-Item -Recurse -Force "$installDirectory"
   irm https://shorebird.dev/install.ps1 | iex
 "@
-        if (Test-Path ([IO.Path]::Combine($installDirectory, "bin", "cache", "shorebird.snapshot"))) {
+        # A release commit installs a prebuilt CLI (shorebird-cli.stamp); any
+        # other commit compiles shorebird.snapshot.
+        $cacheDirectory = [IO.Path]::Combine($installDirectory, "bin", "cache")
+        if ((Test-Path ([IO.Path]::Combine($cacheDirectory, "shorebird.snapshot"))) -or (Test-Path ([IO.Path]::Combine($cacheDirectory, "shorebird-cli.stamp")))) {
             Write-Output @"
 Shorebird is already installed at $installDirectory.
 
