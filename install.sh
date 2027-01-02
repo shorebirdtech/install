@@ -174,7 +174,18 @@ trap cleanup_failed_install EXIT
 
 # Clone the Shorebird repository into the install_dir
 echo "Cloning Shorebird into $(install_dir)"
-git clone --filter=blob:none https://github.com/shorebirdtech/shorebird.git -b stable "$(install_dir)"
+# Without the filter, this downloads every file in the repo's history. Older gits
+# get the full clone: in a partial one, some (2.30 to 2.36 at least) delete files
+# the CLI needs to start if the network drops during `shorebird upgrade`.
+CLONE_ARGS=()
+set +e
+version_compare "$GIT_VERSION" "2.39.5"
+GIT_VERSION_COMPARISON=$?
+set -e
+if [ $GIT_VERSION_COMPARISON -ne 1 ]; then
+  CLONE_ARGS=(--filter=blob:none)
+fi
+git clone "${CLONE_ARGS[@]}" https://github.com/shorebirdtech/shorebird.git -b stable "$(install_dir)"
 
 # Build Shorebird
 (cd "$(install_dir)" && ./bin/shorebird --version)

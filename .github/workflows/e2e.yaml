@@ -63,7 +63,10 @@ jobs:
           OLD_VERSION: 1.6.161
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $filter = git -C (Join-Path $HOME ".shorebird") config remote.origin.partialclonefilter
+          # As install.sh's install_dir; install.ps1 always uses ~/.shorebird.
+          $installed = Join-Path $HOME ".shorebird"
+          if (-not $IsWindows -and $env:XDG_CONFIG_HOME) { $installed = Join-Path $env:XDG_CONFIG_HOME "shorebird" }
+          $filter = git -C $installed config remote.origin.partialclonefilter
           $root = Join-Path $env:RUNNER_TEMP "shorebird-old"
           git clone "--filter=$filter" --no-checkout -b stable https://github.com/shorebirdtech/shorebird.git $root
           git -C $root reset --hard "v$env:OLD_VERSION"

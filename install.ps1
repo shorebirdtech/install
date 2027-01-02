@@ -35,9 +35,13 @@ function Compare-GitVersions {
     return 0
 }
 
+function Get-GitVersion {
+    return (Get-Item (Get-Command git).Source).VersionInfo.ProductVersionRaw
+}
+
 function Test-GitVersion {
     $minGitVersion = "2.25.1"
-    $gitVersion = (Get-Item (Get-Command git).Source).VersionInfo.ProductVersionRaw
+    $gitVersion = Get-GitVersion
     $comparisonResult = Compare-GitVersions -version1 $gitVersion -version2 $minGitVersion
     if ($comparisonResult -eq -1) {
         throw "Installed git version $gitVersion is older than required git version $minGitVersion."
@@ -117,12 +121,20 @@ if ($null -ne $freeBytes -and $freeBytes -lt $minFreeBytes) {
 
 Write-Output "Installing Shorebird to $installDirectory..."
 
+# Without the filter, this downloads every file in the repo's history. Older gits
+# get the full clone: in a partial one, some (2.30 to 2.36 at least) delete files
+# the CLI needs to start if the network drops during `shorebird upgrade`.
+$cloneArgs = @()
+if ((Compare-GitVersions -version1 (Get-GitVersion) -version2 "2.39.5") -ne -1) {
+    $cloneArgs = @("--filter=blob:none")
+}
+
 # If the install fails partway (a dropped connection, a full disk, Ctrl-C),
 # remove what was installed so running the installer again starts clean.
 # This is in finally, not catch, because Ctrl-C skips catch.
 $installComplete = $false
 try {
-    & git clone --filter=blob:none https://github.com/shorebirdtech/shorebird.git -b stable $installDirectory
+    & git clone @cloneArgs https://github.com/shorebirdtech/shorebird.git -b stable $installDirectory
     if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
 
     Push-Location $installDirectory\bin
