@@ -122,7 +122,7 @@ Write-Output "Installing Shorebird to $installDirectory..."
 # This is in finally, not catch, because Ctrl-C skips catch.
 $installComplete = $false
 try {
-    & git clone https://github.com/shorebirdtech/shorebird.git -b stable $installDirectory
+    & git clone --filter=blob:none https://github.com/shorebirdtech/shorebird.git -b stable $installDirectory
     if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
 
     Push-Location $installDirectory\bin

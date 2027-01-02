@@ -51,3 +51,32 @@ jobs:
           $out = ./install.ps1 | Out-String
           Write-Output $out
           if (-not $out.Contains("already installed")) { exit 1 }
+
+      # A release later than the installed one isn't in a partial clone, so an
+      # upgrade downloads its files. Clone as the installer did, but at an
+      # older release and without ever checking out stable's files.
+      - name: ⬆️ Upgrade from an older release
+        # pwsh on every OS so Windows runs shorebird.bat, not the bash script.
+        shell: pwsh
+        env:
+          # Any release older than stable; must exist as a v<version> tag.
+          OLD_VERSION: 1.6.161
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $filter = git -C (Join-Path $HOME ".shorebird") config remote.origin.partialclonefilter
+          $root = Join-Path $env:RUNNER_TEMP "shorebird-old"
+          git clone "--filter=$filter" --no-checkout -b stable https://github.com/shorebirdtech/shorebird.git $root
+          git -C $root reset --hard "v$env:OLD_VERSION"
+          $shorebird = Join-Path $root "bin" ($IsWindows ? "shorebird.bat" : "shorebird")
+
+          $old = & $shorebird --version | Out-String
+          Write-Output $old
+          if ($old -notlike "*Shorebird $env:OLD_VERSION *") { throw "Expected Shorebird $env:OLD_VERSION." }
+
+          & $shorebird upgrade
+          $head = git -C $root rev-parse HEAD
+          $stable = git -C $root rev-parse origin/stable
+          if ($head -ne $stable) { throw "Upgrade left $head, not stable ($stable)." }
+          $changes = git -C $root status --porcelain
+          if ($changes) { throw "Upgrade left changes: $changes" }
+          & $shorebird --version
